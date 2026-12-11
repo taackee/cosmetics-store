@@ -1,0 +1,389 @@
+// Database schema — PostgreSQL
+// All money values are stored as integers in RSD (whole dinars).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─────────────────────────── Admin & auth ───────────────────────────
+
+enum AdminRole {
+  OWNER // everything, incl. settings and admin users
+  MANAGER // orders, products, content, discounts, analytics
+  STAFF // orders, products, inventory, customers
+}
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String
+  role         AdminRole @default(STAFF)
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  stockMovements StockMovement[]
+  orderEvents    OrderEvent[]
+}
+
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  email     String
+  ip        String?
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([email, createdAt])
+}
+
+// ─────────────────────────── Catalog ───────────────────────────
+
+model Category {
+  id             String    @id @default(cuid())
+  name           String
+  slug           String    @unique
+  description    String?
+  position       Int       @default(0)
+  active         Boolean   @default(true)
+  imageId        String?
+  seoTitle       String?
+  seoDescription String?
+  products       Product[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+model Product {
+  id               String        @id @default(cuid())
+  name             String
+  slug             String        @unique
+  sku              String        @unique
+  categoryId       String?
+  category         Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  shortDescription String        @default("")
+  description      String        @default("")
+  price            Int // regular price in RSD
+  salePrice        Int? // optional sale price in RSD
+  costPrice        Int? // optional purchase/production cost — used only for estimated profit
+  weight           String?
+  volume           String?
+  ingredients      String?
+  fragranceNotes   String?
+  usage            String?
+  status           ProductStatus @default(DRAFT)
+  featured         Boolean       @default(false)
+  isSampleData     Boolean       @default(false)
+  seoTitle         String?
+  seoDescription   String?
+  position         Int           @default(0)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  variants   ProductVariant[]
+  images     ProductImage[]
+  orderItems OrderItem[]
+
+  @@index([status, categoryId])
+}
+
+/// Every product has at least one variant. Simple products have a single
+/// "Standard" variant. Stock is tracked per variant.
+model ProductVariant {
+  id         String   @id @default(cuid())
+  productId  String
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name       String
+  sku        String   @unique
+  price      Int? // overrides product price when set
+  salePrice  Int?
+  stock      Int      @default(0)
+  lowStockAt Int      @default(5)
+  position   Int      @default(0)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  stockMovements StockMovement[]
+  orderItems     OrderItem[]
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  mediaId   String
+  media     Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  alt       String?
+  position  Int     @default(0)
+}
+
+/// Uploaded files. `data` is used by the "database" storage driver,
+/// `externalUrl` by external drivers (S3 / R2 / Supabase Storage).
+model Media {
+  id           String         @id @default(cuid())
+  filename     String
+  mimeType     String
+  size         Int
+  data         Bytes?
+  externalUrl  String?
+  alt          String?
+  createdAt    DateTime       @default(now())
+  productImage ProductImage[]
+}
+
+enum StockReason {
+  INITIAL
+  ADJUSTMENT
+  RESTOCK
+  ORDER
+  ORDER_CANCELLED
+  RETURN
+  CORRECTION
+}
+
+model StockMovement {
+  id          String         @id @default(cuid())
+  variantId   String
+  variant     ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  change      Int
+  stockAfter  Int
+  reason      StockReason
+  note        String?
+  orderId     String?
+  adminUserId String?
+  adminUser   AdminUser?     @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+
+  @@index([variantId, createdAt])
+}
+
+// ─────────────────────────── Customers & orders ───────────────────────────
+
+model Customer {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  firstName String
+  lastName  String
+  phone     String
+  note      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+}
+
+enum OrderStatus {
+  NEW
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  PARTIALLY_PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentMethod {
+  COD
+  BANK_TRANSFER
+  CARD
+}
+
+model Order {
+  id             String        @id @default(cuid())
+  number         String        @unique
+  accessToken    String        @unique
+  idempotencyKey String        @unique
+  customerId     String?
+  customer       Customer?     @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  firstName String
+  lastName  String
+  phone     String
+  email     String
+
+  city         String
+  street       String
+  streetNumber String
+  apartment    String?
+  postalCode   String
+  deliveryNote String?
+
+  subtotal     Int
+  discount     Int     @default(0)
+  shippingFee  Int     @default(0)
+  total        Int
+  vatAmount    Int     @default(0)
+  couponCode   String?
+  refundedAmount Int   @default(0)
+  amountPaid   Int     @default(0)
+
+  paymentMethod    PaymentMethod
+  paymentStatus    PaymentStatus @default(PENDING)
+  paymentReference String?
+  status           OrderStatus   @default(NEW)
+  internalNote     String?
+  stockRestored    Boolean       @default(false)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items  OrderItem[]
+  events OrderEvent[]
+
+  @@index([createdAt])
+  @@index([status])
+  @@index([paymentStatus])
+}
+
+model OrderItem {
+  id          String          @id @default(cuid())
+  orderId     String
+  order       Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String?
+  product     Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId   String?
+  variant     ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName String
+  variantName String?
+  sku         String
+  unitPrice   Int
+  unitCost    Int? // cost snapshot for estimated profit
+  quantity    Int
+  lineTotal   Int
+}
+
+model OrderEvent {
+  id          String     @id @default(cuid())
+  orderId     String
+  order       Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type        String // status_change | payment_change | note | email | created | edit
+  message     String
+  adminUserId String?
+  adminUser   AdminUser? @relation(fields: [adminUserId], references: [id], onDelete: SetNull)
+  createdAt   DateTime   @default(now())
+}
+
+// ─────────────────────────── Marketing ───────────────────────────
+
+enum DiscountType {
+  PERCENT
+  FIXED
+}
+
+model Coupon {
+  id          String       @id @default(cuid())
+  code        String       @unique
+  description String?
+  type        DiscountType
+  value       Int // percent (1-100) or fixed RSD amount
+  minOrder    Int          @default(0)
+  startsAt    DateTime?
+  expiresAt   DateTime?
+  usageLimit  Int?
+  usedCount   Int          @default(0)
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  firstName String?
+  source    String?
+  createdAt DateTime @default(now())
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String?
+  message   String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+// ─────────────────────────── Content & settings ───────────────────────────
+
+/// Key/value store for all editable settings and homepage content.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+/// Editable static pages (About, Shipping & Returns, Privacy, Terms...)
+model Page {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  title          String
+  content        String
+  seoTitle       String?
+  seoDescription String?
+  updatedAt      DateTime @updatedAt
+}
+
+model FaqItem {
+  id       String  @id @default(cuid())
+  question String
+  answer   String
+  position Int     @default(0)
+  active   Boolean @default(true)
+}
+
+// ─────────────────────────── Notifications & analytics ───────────────────────────
+
+model AdminNotification {
+  id        String   @id @default(cuid())
+  type      String
+  title     String
+  body      String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model EmailLog {
+  id        String   @id @default(cuid())
+  to        String
+  subject   String
+  template  String
+  status    String // SENT | FAILED | SKIPPED_NOT_CONFIGURED
+  error     String?
+  orderId   String?
+  createdAt DateTime @default(now())
+}
+
+/// Lightweight first-party funnel tracking (no cookies beyond a random session id).
+model AnalyticsEvent {
+  id        String   @id @default(cuid())
+  type      String // page_view | product_view | add_to_cart | checkout_start | purchase
+  sessionId String
+  productId String?
+  orderId   String?
+  createdAt DateTime @default(now())
+
+  @@index([type, createdAt])
+}
