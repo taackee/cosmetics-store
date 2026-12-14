@@ -107,12 +107,12 @@ async function main() {
     if (await db.product.findUnique({ where: { slug } })) continue;
     const name = `A.A. ${t.title} — ${sc.name}`;
     const images = [
-      { url: `/products/${slug}.svg`, alt: `${name} — ambalaža` },
-      { url: `/products/aa-kolekcija-${scentFile[p.scent]}.svg`, alt: `A.A. rutina ${sc.name} — piling, losion i mist` },
+      { url: `/products/${slug}.jpg`, alt: `${name} — ambalaža` },
+      { url: `/products/aa-kolekcija-${scentFile[p.scent]}.jpg`, alt: `A.A. rutina ${sc.name} — piling, losion i mist` },
     ];
     const media = [];
     for (const img of images) {
-      media.push(await db.media.create({ data: { filename: img.url.split("/").pop()!, mimeType: "image/svg+xml", size: 0, externalUrl: img.url, alt: img.alt } }));
+      media.push(await db.media.create({ data: { filename: img.url.split("/").pop()!, mimeType: "image/jpeg", size: 0, externalUrl: img.url, alt: img.alt } }));
     }
     await db.product.create({
       data: {

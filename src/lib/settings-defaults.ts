@@ -26,7 +26,7 @@ export const defaultSettings = {
       "Piling, losion i mist u dva mirisa — svež beli mošus i mekana vanila. Minimalistička ambalaža, nenametljiv miris i rutina koja traje tri koraka.",
     primaryCta: "Kupi sada",
     secondaryCta: "Otkrij kolekciju",
-    imageUrl: "/products/aa-kolekcija-clean-musk.svg",
+    imageUrl: "/products/aa-kolekcija-clean-musk.jpg",
   },
   home: {
     featuredEyebrow: "Kolekcija",
@@ -37,7 +37,7 @@ export const defaultSettings = {
     experienceText:
       "Postoje trenuci koji pripadaju samo vama. Topla voda, miris koji vas obavije, dlanovi koji polako klize preko kože. Verujemo da nega tela nije obaveza, već mali svakodnevni ritual — trenutak da usporite, udahnete i osetite se lepo u svojoj koži.\n\nZato stvaramo proizvode koje ćete želeti da koristite: teksture koje se tope na koži i mirise koji ostaju sa vama dugo nakon što izađete iz kupatila.",
     experienceCta: "Upoznajte nas",
-    experienceImageUrl: "/products/aa-kolekcija-soft-vanilla.svg",
+    experienceImageUrl: "/products/aa-kolekcija-soft-vanilla.jpg",
     benefitsEyebrow: "Zašto baš mi",
     benefitsTitle: "Zašto ćete nas zavoleti",
     benefit1Title: "Svež, čist miris",
@@ -57,7 +57,7 @@ export const defaultSettings = {
     promoText: "Kombinujte proizvode iz kolekcije i uživajte u besplatnoj dostavi iznad {{besplatnaDostava}}.",
     promoCta: "Kreiraj svoj set",
     promoLink: "/shop",
-    promoImageUrl: "/products/aa-losion-soft-vanilla.svg",
+    promoImageUrl: "/products/aa-losion-soft-vanilla.jpg",
     newsletterTitle: "Pridružite se našem krugu",
     newsletterText: "Budite prvi koji saznaju za nove mirise, posebne ponude i male tajne lepe nege.",
     socialTitle: "Pratite naš ritual",
