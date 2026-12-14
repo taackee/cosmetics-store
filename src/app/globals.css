@@ -22,6 +22,12 @@
 }
 
 @layer components {
+  /* Minimalist brand wordmark (brand name comes from settings) */
+  .wordmark {
+    @apply font-sans font-light uppercase;
+    letter-spacing: 0.34em;
+    margin-right: -0.34em;
+  }
   .container-x {
     @apply mx-auto w-full max-w-7xl px-5 sm:px-8;
   }

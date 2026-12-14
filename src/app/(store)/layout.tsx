@@ -32,7 +32,7 @@ export default async function StoreLayout({ children }: { children: React.ReactN
       <footer className="mt-24 border-t border-cream-300 bg-cream/60">
         <div className="container-x grid gap-12 py-16 md:grid-cols-12">
           <div className="md:col-span-4">
-            <p className="font-serif text-3xl">{s.brand.name}</p>
+            <p className="wordmark text-lg">{s.brand.name}</p>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-cocoa-500">{s.footer.about}</p>
             <div className="mt-6 flex gap-3">
               {s.social.instagram && (

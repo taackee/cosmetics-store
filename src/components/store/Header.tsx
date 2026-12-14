@@ -68,7 +68,7 @@ export function Header({ brandName, logoUrl, categories, instagram }: { brandNam
             // eslint-disable-next-line @next/next/no-img-element
             <img src={logoUrl} alt={brandName} className="h-9 w-auto md:h-11" />
           ) : (
-            <span className="font-serif text-2xl tracking-[0.04em] md:text-[28px]">{brandName}</span>
+            <span className="wordmark text-[15px] md:text-[17px]">{brandName}</span>
           )}
         </Link>
 
@@ -101,7 +101,7 @@ export function Header({ brandName, logoUrl, categories, instagram }: { brandNam
           <button className="absolute inset-0 bg-cocoa-700/30" onClick={() => setMenu(false)} aria-label="Zatvori meni" />
           <div className="absolute left-0 top-0 flex h-full w-[86%] max-w-sm flex-col bg-ivory p-6 shadow-lift">
             <div className="flex items-center justify-between">
-              <span className="font-serif text-2xl">{brandName}</span>
+              <span className="wordmark text-[15px]">{brandName}</span>
               <button onClick={() => setMenu(false)} className="rounded-full p-2" aria-label="Zatvori">
                 <CloseIcon />
               </button>

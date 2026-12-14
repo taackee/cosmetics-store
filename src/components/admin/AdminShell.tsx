@@ -46,7 +46,7 @@ export function AdminShell({
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="px-5 py-5">
-        <Link href="/admin" className="font-serif text-2xl text-cocoa-600">{brandName}</Link>
+        <Link href="/admin" className="wordmark text-sm text-cocoa-600">{brandName}</Link>
         <p className="text-xs text-stone-500">Administracija</p>
       </div>
       <nav className="flex-1 space-y-0.5 overflow-y-auto px-3" aria-label="Admin navigacija">

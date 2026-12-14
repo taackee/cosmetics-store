@@ -2,7 +2,7 @@
  * Seeds the database with:
  *  - the first OWNER admin account (from ADMIN_EMAIL / ADMIN_PASSWORD)
  *  - the three initial categories
- *  - clearly-marked SAMPLE products (isSampleData = true) — replace them in the admin panel
+ *  - the six A.A. products (piling, losion, mist × Clean Musk / Soft Vanilla) with packaging images
  *  - editable static pages and FAQ with [POPUNITI] markers for facts that must be verified
  *
  * Safe to run multiple times (idempotent). Never overwrites content you already edited.
@@ -39,88 +39,112 @@ async function main() {
     catIds[c.slug] = row.id;
   }
 
-  // ── Sample products (all values are placeholders, marked as sample data) ──
-  const TBD_ING = "[POPUNITI: kompletna lista sastojaka (INCI) — podaci moraju biti provereni pre objave]";
-  const TBD_NOTES = "[POPUNITI: mirisne note]";
-  const TBD_USE = "[POPUNITI: način upotrebe]";
-  const samples = [
+  // ── A.A. products ──
+  // Positioning, scents, packaging and prices follow the market research (21 respondents):
+  // clean/powdery musk and soft vanilla scents, minimalist beige/white packaging, pump bottle for
+  // lotion, lotion ≈ 799–999 RSD, mist 1.200–1.499 RSD. Ingredients (INCI) are intentionally left
+  // empty: they must come from the manufacturer before launch.
+  const SCENT = {
+    musk: { name: "Clean Musk", notes: "Beli mošus · svež pamuk · čisto, tek oprano rublje", desc: "Clean Musk je čist, pudrast miris belog mošusa i svežeg pamuka — prisutan, ali nikad napadan." },
+    vanilla: { name: "Soft Vanilla", notes: "Vanila · kokosovo mleko · topli mošus", desc: "Soft Vanilla je topao, mekan miris vanile i kokosovog mleka — sladak taman koliko treba, bez prenaglašene slatkoće." },
+  };
+  const USE = {
+    scrub: "Pod tušem nanesite na vlažnu kožu i nežno masirajte kružnim pokretima, zatim isperite toplom vodom. Koristite jednom do dva puta nedeljno. Ne nanosite na oštećenu ili nadraženu kožu.",
+    lotion: "Jedan do dva pritiska pumpice nanesite na čistu kožu i umasirajte. Najbolje posle tuširanja i pilinga.",
+    mist: "Raspršite sa udaljenosti od 15–20 cm na kožu. Za izraženiji miris nanesite preko A.A. losiona istog mirisa. Izbegavajte kontakt sa očima.",
+  };
+  type Line = "scrub" | "lotion" | "mist";
+  const TYPE: Record<Line, { cat: string; title: string; file: string; volume: string }> = {
+    scrub: { cat: "pilinzi-za-telo", title: "Piling za telo", file: "piling", volume: "250 g" },
+    lotion: { cat: "losioni-za-telo", title: "Losion za telo", file: "losion", volume: "250 ml" },
+    mist: { cat: "mistovi-za-telo", title: "Mist za telo", file: "mist", volume: "100 ml" },
+  };
+  const products: { line: Line; scent: keyof typeof SCENT; sku: string; price: number; salePrice?: number; featured: boolean; stock: number; short: string; intro: string; body: string }[] = [
     {
-      slug: "piling-za-telo-primer-1", sku: "SCRUB-001", cat: "pilinzi-za-telo", featured: true, price: 1990, salePrice: null as number | null,
-      name: "Piling za telo — Primer 1",
-      short: "Primer proizvoda. Bogat piling za glatku, negovanu kožu i trenutak potpunog opuštanja pod tušem.",
-      desc: "Ovo je primer opisa proizvoda koji možete u potpunosti izmeniti u admin panelu.\n\nOpišite kako se proizvod oseća na koži, kakav miris ostavlja i zašto ga vaši kupci vole. Činjenične tvrdnje o sastojcima i dejstvu unesite tek kada ih proverite.",
-      variants: [{ name: "Standard", sku: "SCRUB-001-STD", stock: 25 }],
+      line: "scrub", scent: "musk", sku: "SCRUB-001", price: 1290, featured: true, stock: 25,
+      short: "Piling za glatku kožu sa svežim, čistim mirisom belog mošusa — prvi korak A.A. rutine.",
+      intro: "A.A. piling je prvi korak rutine: pod tušem, pre losiona i mista.",
+      body: "Teglica širokog otvora lako se koristi i mokrim rukama. Posle pilinga koža je spremna za losion istog mirisa.",
     },
     {
-      slug: "piling-za-telo-primer-2", sku: "SCRUB-002", cat: "pilinzi-za-telo", featured: false, price: 1990, salePrice: 1690,
-      name: "Piling za telo — Primer 2",
-      short: "Primer proizvoda sa akcijskom cenom. Zamenite naziv, opis i cenu stvarnim podacima.",
-      desc: "Primer opisa proizvoda. Izmenite ga u admin panelu → Proizvodi.",
-      variants: [{ name: "Standard", sku: "SCRUB-002-STD", stock: 4 }],
+      line: "scrub", scent: "vanilla", sku: "SCRUB-002", price: 1290, salePrice: 1090, featured: false, stock: 4,
+      short: "Piling sa mekim mirisom vanile i kokosa — prvi korak A.A. rutine.",
+      intro: "A.A. piling je prvi korak rutine: pod tušem, pre losiona i mista.",
+      body: "Teglica širokog otvora lako se koristi i mokrim rukama. Posle pilinga koža je spremna za losion istog mirisa.",
     },
     {
-      slug: "losion-za-telo-primer-1", sku: "LOTION-001", cat: "losioni-za-telo", featured: true, price: 1690, salePrice: null,
-      name: "Losion za telo — Primer 1",
-      short: "Primer proizvoda. Lagana tekstura koja se brzo upija i ostavlja kožu mekom i mirisnom.",
-      desc: "Primer opisa proizvoda sa dve varijante pakovanja. Nazive, cene i zalihe varijanti menjate u admin panelu.",
-      variants: [
-        { name: "[Pakovanje 1]", sku: "LOTION-001-A", stock: 30 },
-        { name: "[Pakovanje 2]", sku: "LOTION-001-B", stock: 12, price: 2490 },
-      ],
+      line: "lotion", scent: "musk", sku: "LOTION-001", price: 899, featured: true, stock: 30,
+      short: "Lagan losion u boci sa pumpicom, sa čistim mirisom belog mošusa i svežeg pamuka.",
+      intro: "A.A. losion je drugi korak rutine — posle tuširanja i pilinga.",
+      body: "Zamišljen je kao lagana tekstura koja se lako razmazuje, bez osećaja težine na koži. Boca sa pumpicom omogućava doziranje jednom rukom — bez odvrtanja i prosipanja.",
     },
     {
-      slug: "losion-za-telo-primer-2", sku: "LOTION-002", cat: "losioni-za-telo", featured: false, price: 1690, salePrice: null,
-      name: "Losion za telo — Primer 2",
-      short: "Primer proizvoda. Zamenite stvarnim nazivom, opisom i fotografijama.",
-      desc: "Primer opisa proizvoda.",
-      variants: [{ name: "Standard", sku: "LOTION-002-STD", stock: 0 }],
+      line: "lotion", scent: "vanilla", sku: "LOTION-002", price: 899, featured: false, stock: 20,
+      short: "Lagan losion u boci sa pumpicom, sa toplim, mekim mirisom vanile i kokosa.",
+      intro: "A.A. losion je drugi korak rutine — posle tuširanja i pilinga.",
+      body: "Zamišljen je kao lagana tekstura koja se lako razmazuje, bez osećaja težine na koži. Boca sa pumpicom omogućava doziranje jednom rukom — bez odvrtanja i prosipanja.",
     },
     {
-      slug: "mist-za-telo-primer-1", sku: "MIST-001", cat: "mistovi-za-telo", featured: true, price: 1490, salePrice: null,
-      name: "Mist za telo — Primer 1",
-      short: "Primer proizvoda. Lagan oblak mirisa za osveženje tokom celog dana.",
-      desc: "Primer opisa proizvoda. Opišite miris i osećaj koji mist ostavlja.",
-      variants: [{ name: "Standard", sku: "MIST-001-STD", stock: 40 }],
+      line: "mist", scent: "musk", sku: "MIST-001", price: 1390, featured: true, stock: 40,
+      short: "Mist za telo sa mirisom belog mošusa i tek opranog rublja — svež, čist i nenametljiv.",
+      intro: "A.A. mist je poslednji korak rutine i mali podsetnik tokom dana.",
+      body: "Fini raspršivač nanosi lagan oblak mirisa. Miris se najbolje nadovezuje kada ga nanesete preko A.A. losiona istog mirisa — sloj na sloj.",
     },
     {
-      slug: "mist-za-telo-primer-2", sku: "MIST-002", cat: "mistovi-za-telo", featured: false, price: 1490, salePrice: null,
-      name: "Mist za telo — Primer 2",
-      short: "Primer proizvoda. Zamenite stvarnim podacima u admin panelu.",
-      desc: "Primer opisa proizvoda.",
-      variants: [{ name: "Standard", sku: "MIST-002-STD", stock: 18 }],
+      line: "mist", scent: "vanilla", sku: "MIST-002", price: 1390, featured: false, stock: 18,
+      short: "Mist za telo sa mirisom vanile i kokosovog mleka — topao i mekan, bez prenaglašene slatkoće.",
+      intro: "A.A. mist je poslednji korak rutine i mali podsetnik tokom dana.",
+      body: "Fini raspršivač nanosi lagan oblak mirisa. Miris se najbolje nadovezuje kada ga nanesete preko A.A. losiona istog mirisa — sloj na sloj.",
     },
   ];
+  const scentFile = { musk: "clean-musk", vanilla: "soft-vanilla" } as const;
   let pos = 0;
-  for (const s of samples) {
+  for (const p of products) {
     pos++;
-    const exists = await db.product.findUnique({ where: { slug: s.slug } });
-    if (exists) continue;
+    const t = TYPE[p.line];
+    const sc = SCENT[p.scent];
+    const slug = `aa-${t.file}-${scentFile[p.scent]}`;
+    if (await db.product.findUnique({ where: { slug } })) continue;
+    const name = `A.A. ${t.title} — ${sc.name}`;
+    const images = [
+      { url: `/products/${slug}.svg`, alt: `${name} — ambalaža` },
+      { url: `/products/aa-kolekcija-${scentFile[p.scent]}.svg`, alt: `A.A. rutina ${sc.name} — piling, losion i mist` },
+    ];
+    const media = [];
+    for (const img of images) {
+      media.push(await db.media.create({ data: { filename: img.url.split("/").pop()!, mimeType: "image/svg+xml", size: 0, externalUrl: img.url, alt: img.alt } }));
+    }
     await db.product.create({
       data: {
-        slug: s.slug,
-        sku: s.sku,
-        name: s.name,
-        categoryId: catIds[s.cat],
-        shortDescription: s.short,
-        description: s.desc,
-        price: s.price,
-        salePrice: s.salePrice,
-        ingredients: TBD_ING,
-        fragranceNotes: TBD_NOTES,
-        usage: TBD_USE,
+        slug,
+        sku: p.sku,
+        name,
+        categoryId: catIds[t.cat],
+        shortDescription: p.short,
+        description: `${p.intro}\n\n${p.body}\n\n${sc.desc}\n\nKombinujte piling, losion i mist ${sc.name} za kompletnu A.A. rutinu.`,
+        price: p.price,
+        salePrice: p.salePrice ?? null,
+        ...(p.line === "scrub" ? { weight: t.volume } : { volume: t.volume }),
+        ingredients: null,
+        fragranceNotes: sc.notes,
+        usage: USE[p.line],
         status: "ACTIVE",
-        featured: s.featured,
-        isSampleData: true,
+        featured: p.featured,
+        isSampleData: false,
+        seoTitle: name,
+        seoDescription: p.short,
         position: pos,
+        images: { create: media.map((m, i) => ({ mediaId: m.id, alt: images[i].alt, position: i })) },
         variants: {
-          create: s.variants.map((v, i) => ({
-            name: v.name,
-            sku: v.sku,
-            price: "price" in v ? (v.price as number) : null,
-            stock: v.stock,
-            position: i,
-            stockMovements: { create: { change: v.stock, stockAfter: v.stock, reason: "INITIAL", note: "Početno stanje (primer)" } },
-          })),
+          create: [
+            {
+              name: t.volume,
+              sku: `${p.sku}-${t.volume.replace(/\s/g, "").toUpperCase()}`,
+              stock: p.stock,
+              position: 0,
+              stockMovements: { create: { change: p.stock, stockAfter: p.stock, reason: "INITIAL", note: "Početno stanje" } },
+            },
+          ],
         },
       },
     });
